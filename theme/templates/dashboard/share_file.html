@@ -1,0 +1,120 @@
+<!-- templates/dashboard/share_file.html -->
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block header %}📤 Share "{{ file.file_name }}"{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto p-6 bg-white rounded-lg shadow-md">
+
+  <!-- File Info Card -->
+  <div class="bg-blue-50 border border-blue-200 rounded-lg p-5 mb-6">
+    <div class="flex items-center">
+      <i class="fas fa-file-alt text-3xl text-blue-500 mr-4"></i>
+      <div>
+        <h3 class="text-lg font-semibold text-gray-800">{{ file.file_name }}</h3>
+        <p class="text-sm text-gray-600">
+          Size: {{ file.file_size|filesizeformat }} |
+          Uploaded: {{ file.uploaded_at|date:"M d, Y" }}
+        </p>
+        <p class="text-xs text-gray-500 mt-1">
+          Folder: <strong>{% if file.folder %}{{ file.folder.name }}{% else %}Root{% endif %}</strong>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search Input -->
+  <div class="mb-4">
+    <label for="search-users" class="block text-sm font-medium text-gray-700 mb-1">Search Users</label>
+    <div class="relative">
+      <input
+        type="text"
+        id="search-users"
+        placeholder="Search by username or email..."
+        class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+      >
+      <i class="fas fa-search absolute right-3 top-2.5 text-gray-400"></i>
+    </div>
+  </div>
+
+  <div class="flex items-center mb-1 text-sm">
+    <input type="checkbox" id="select-all" class="mr-2">
+    <label for="select-all" class="font-medium">Select All</label>
+  </div>
+
+  <!-- Share Form -->
+  <form method="POST">
+    {% csrf_token %}
+
+    {% if users %}
+    <div class="mb-6">
+      <label class="block text-sm font-medium text-gray-700 mb-3">
+        Select Users to Share With
+      </label>
+      <div id="users-list" class="space-y-2 max-h-60 overflow-y-auto border rounded p-3 bg-gray-50">
+        {% for user in users %}
+        <label class="user-item flex items-center cursor-pointer hover:bg-gray-100 p-2 rounded">
+          <input type="checkbox" name="users" value="{{ user.id }}"
+                 class="mr-3 h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+          <span class="font-medium">{{ user.username }}</span>
+          <span class="text-sm text-gray-500 ml-2">{{ user.email }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="flex space-x-3 pt-4">
+      <button type="submit" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded transition">
+        <i class="fas fa-share mr-2"></i> Share File
+      </button>
+      <a href="{% url 'uploaded_files' %}" class="bg-gray-500 hover:bg-gray-600 text-white font-medium py-2 px-6 rounded transition">
+        Cancel
+      </a>
+    </div>
+    {% else %}
+    <div class="text-center py-8">
+      <i class="fas fa-users-slash text-5xl text-gray-300 mb-4"></i>
+      <p class="text-gray-500 text-lg">No other users available to share with.</p>
+      <a href="{% url 'uploaded_files' %}" class="mt-4 inline-block text-blue-600 hover:underline">Back to Files</a>
+    </div>
+    {% endif %}
+  </form>
+
+</div>
+
+<!-- Live Search Script -->
+<script>
+  document.getElementById('search-users').addEventListener('input', function (e) {
+    const query = e.target.value.toLowerCase();
+    const userItems = document.querySelectorAll('.user-item');
+
+    userItems.forEach(item => {
+      const username = item.textContent.toLowerCase();
+      const email = item.querySelector('.text-gray-500')?.textContent.toLowerCase() || '';
+
+      if (username.includes(query) || email.includes(query)) {
+        item.style.display = '';
+      } else {
+        item.style.display = 'none';
+      }
+    });
+  });
+
+
+  document.getElementById('select-all').addEventListener('change', function (e) {
+    const checked = e.target.checked;
+    document.querySelectorAll('input[name="users"]').forEach(cb => {
+      cb.checked = checked;
+    });
+  });
+</script>
+
+<style>
+  /* Optional: Improve checkbox spacing */
+  .user-item input[type="checkbox"] {
+    transform: scale(1.1);
+  }
+</style>
+
+{% endblock %}

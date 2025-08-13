@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="text-center py-16 bg-gradient-to-r from-blue-50 to-blue-100 rounded-lg shadow mb-10">
+    <h1 class="text-4xl sm:text-5xl font-extrabold text-blue-700 mb-4">Secure & Encrypted File Sharing</h1>
+    <p class="text-lg sm:text-xl text-gray-700 mb-6 max-w-2xl mx-auto">
+        Protect your sensitive documents with end-to-end encryption and share them securely with ease.
+    </p>
+    <div class="space-x-4">
+        {% if user.is_authenticated %}
+            <a href="{% url 'dashboard' %}" class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition shadow">
+                Go to Dashboard
+            </a>
+        {% else %}
+            <a href="{% url 'signup' %}" class="px-6 py-3 bg-green-500 text-white rounded-lg hover:bg-green-600 transition shadow">
+                Get Started
+            </a>
+            <a href="{% url 'login' %}" class="px-6 py-3 border border-blue-600 text-blue-600 rounded-lg hover:bg-blue-50 transition shadow">
+                Login
+            </a>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+    <div class="p-6 bg-white rounded-lg shadow hover:shadow-lg transition">
+        <div class="text-blue-600 text-4xl mb-4">🔒</div>
+        <h2 class="text-xl font-bold mb-2">End-to-End Encryption</h2>
+        <p class="text-gray-600">Files are encrypted before upload and can only be decrypted by authorized users.</p>
+    </div>
+    <div class="p-6 bg-white rounded-lg shadow hover:shadow-lg transition">
+        <div class="text-blue-600 text-4xl mb-4">⚡</div>
+        <h2 class="text-xl font-bold mb-2">Fast & Secure Uploads</h2>
+        <p class="text-gray-600">Experience fast uploads and downloads with robust cryptographic protection.</p>
+    </div>
+    <div class="p-6 bg-white rounded-lg shadow hover:shadow-lg transition">
+        <div class="text-blue-600 text-4xl mb-4">👥</div>
+        <h2 class="text-xl font-bold mb-2">Secure Sharing</h2>
+        <p class="text-gray-600">Share files with selected users or generate secure access links with expiry.</p>
+    </div>
+</section>
+
+<!-- Call to Action -->
+<section class="text-center mt-16 bg-blue-600 text-white py-10 rounded-lg shadow">
+    <h2 class="text-3xl font-semibold mb-4">Your privacy is our priority</h2>
+    <p class="mb-6 text-lg">Join now and experience safe, encrypted file sharing tailored for you.</p>
+    {% if not user.is_authenticated %}
+        <a href="{% url 'signup' %}" class="px-6 py-3 bg-white text-blue-600 font-bold rounded-lg hover:bg-blue-100 transition">
+            Create Account
+        </a>
+    {% endif %}
+</section>
+{% endblock %}

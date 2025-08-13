@@ -1,0 +1,60 @@
+<!-- dashboard/dashboard.html -->
+{% extends 'dashboard_base.html' %}
+{% block header %}My Folders{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Create Folder Form -->
+  <form method="POST" class="flex gap-2">
+    {% csrf_token %}
+    <input type="text" name="name" placeholder="New folder name" required
+           class="border rounded px-3 py-2 flex-1">
+    <input type="hidden" name="parent_id" value=""> <!-- For subfolders -->
+    <button type="submit" formaction="{% url 'create_folder' %}"
+            class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+      📁 Create Folder
+    </button>
+  </form>
+
+  <!-- Root Folders -->
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    {% for folder in root_folders %}
+    <a href="{% url 'view_folder' folder.id %}"
+       class="border rounded-lg p-4 hover:shadow-md transition bg-white">
+      <div class="flex items-center">
+        <i class="fas fa-folder text-yellow-500 mr-2"></i>
+        <span class="font-medium">{{ folder.name }}</span>
+      </div>
+      <p class="text-sm text-gray-500 mt-1">{{ folder.files.count }} files</p>
+    </a>
+    {% endfor %}
+  </div>
+
+  <!-- Files not in folder -->
+  {% if all_files %}
+  <h3 class="text-xl font-semibold mt-8">Files Outside Folders</h3>
+  <div class="bg-white rounded shadow overflow-hidden">
+    <table class="min-w-full divide-y divide-gray-200">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500">Name</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500">Size</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="bg-white divide-y divide-gray-200">
+        {% for f in all_files %}
+        <tr>
+          <td class="px-6 py-4 text-sm">{{ f.file_name }}</td>
+          <td class="px-6 py-4 text-sm">{{ f.file_size|filesizeformat }}</td>
+          <td class="px-6 py-4 text-sm">
+            <a href="{% url 'share_file' f.id %}" class="text-blue-600 hover:underline">Share</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

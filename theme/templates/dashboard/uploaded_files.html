@@ -1,0 +1,47 @@
+<!-- dashboard/uploaded_files.html -->
+{% extends 'dashboard_base.html' %}
+{% block header %}My Files{% endblock %}
+
+{% block content %}
+<div class="overflow-x-auto">
+  <table class="min-w-full bg-white border rounded-lg shadow-sm">
+    <thead class="bg-gray-50">
+      <tr>
+        <th class="py-3 px-4 text-left">File Name</th>
+        <th class="py-3 px-4 text-left">Folder</th>
+        <th class="py-3 px-4 text-left">Size</th>
+        <th class="py-3 px-4 text-left">Uploaded</th>
+        <th class="py-3 px-4 text-left">Actions</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y">
+      {% for f in files %}
+      <tr class="hover:bg-gray-50">
+        <td class="py-3 px-4">{{ f.file_name }}</td>
+        <td class="py-3 px-4 text-sm text-gray-600">
+          {% if f.folder %}{{ f.folder.get_full_path }}{% else %}—{% endif %}
+        </td>
+        <td class="py-3 px-4">{{ f.file_size|filesizeformat }}</td>
+        <td class="py-3 px-4 text-sm">{{ f.uploaded_at|date:"M d, Y" }}</td>
+        <td class="py-3 px-4">
+          <div class="space-x-2">
+            <a href="{% url 'share_file' f.id %}" class="btn btn-green text-xs">
+              <i class="fas fa-share mr-1"></i> Share
+            </a>
+            <a href="{% url 'delete_file' f.id %}" 
+               class="btn btn-red text-xs"
+               onclick="return confirm('Delete {{ f.file_name }}?')">
+              <i class="fas fa-trash mr-1"></i> Delete
+            </a>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="5" class="py-6 text-center text-gray-500">No files uploaded yet.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% load static %}
+{% load tailwind_tags %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>{% block title %}Dashboard{% endblock %}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://kit.fontawesome.com/a2d2a62e57.js" crossorigin="anonymous"></script>
+  {% tailwind_css %}
+</head>
+<body class="bg-gray-100 text-gray-900 font-sans leading-normal tracking-normal">
+
+<div class="flex h-screen overflow-hidden">
+
+  <!-- Sidebar -->
+  <div class="w-64 bg-white shadow-lg flex flex-col justify-between fixed inset-y-0 left-0 z-50">
+    <div>
+      <div class="p-6 border-b text-xl font-semibold text-blue-600">
+        SecureShare
+      </div>
+      <nav class="flex flex-col p-4 space-y-2">
+        <a href="{% url 'dashboard' %}" class="hover:bg-blue-100 rounded px-3 py-2 transition">📂 Dashboard</a>
+        <a href="{% url 'upload_file' %}" class="hover:bg-blue-100 rounded px-3 py-2 transition">⬆️ Upload File</a>
+        <a href="{% url 'uploaded_files' %}" class="hover:bg-blue-100 rounded px-3 py-2 transition">📃 My Files</a>
+        <a href="{% url 'shared_files' %}" class="hover:bg-blue-100 rounded px-3 py-2 transition">🔗 Shared Files</a>
+        <a href="#" class="hover:bg-blue-100 rounded px-3 py-2 transition">⚙️ Settings</a>
+      </nav>
+    </div>
+    <div class="p-4 border-t text-sm">
+      <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="w-full text-left text-red-600 hover:bg-red-100 px-3 py-2 rounded transition">🚪 Logout</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="flex-1 flex flex-col ml-64 overflow-auto">
+
+    <!-- Top Navbar -->
+    <div class="bg-white shadow px-6 py-4 flex justify-between items-center sticky top-0 z-40">
+      <div class="text-lg font-semibold text-blue-700">🔐 Encrypted File Sharing</div>
+      <div class="relative group">
+        <button class="flex items-center space-x-2 hover:text-blue-600 transition duration-200">
+          <i class="fas fa-user-circle text-2xl"></i>
+          <span class="hidden sm:inline font-medium">Hi, {{ request.user.username }}</span>
+          <i class="fas fa-chevron-down text-sm"></i>
+        </button>
+        <div class="absolute right-0 mt-2 w-40 bg-white rounded shadow-md opacity-0 group-hover:opacity-100 scale-95 group-hover:scale-100 transition duration-200 transform origin-top">
+          <a href="#" class="block px-4 py-2 hover:bg-gray-100">Profile</a>
+          <a href="#" class="block px-4 py-2 hover:bg-gray-100">Settings</a>
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="w-full text-left px-4 py-2 hover:bg-gray-100">Logout</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Page Content -->
+    <div class="p-6 animate-slide-in">
+      <h1 class="text-3xl font-bold mb-6 text-gray-800 animate-fade-in">{% block header %}Dashboard{% endblock %}</h1>
+      {% block content %}{% endblock %}
+    </div>
+
+  </div>
+</div>
+
+<!-- Tailwind Animations -->
+<style>
+  .animate-fade-in {
+    animation: fadeIn 0.8s ease-out;
+  }
+  .animate-slide-in {
+    animation: slideIn 0.6s ease-in-out;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes slideIn {
+    from { transform: translateY(10px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+</style>
+
+</body>
+</html>
+

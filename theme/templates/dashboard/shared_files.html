@@ -1,0 +1,115 @@
+<!-- dashboard/shared_files.html -->
+{% extends 'dashboard_base.html' %}
+{% block header %}🔐 Shared Files{% endblock %}
+
+{% block content %}
+<div class="space-y-12">
+
+  <!-- Incoming Files (Shared With Me) -->
+  <section>
+    <h2 class="text-2xl font-semibold text-gray-800 mb-6 flex items-center">
+      <i class="fas fa-inbox mr-2 text-green-600"></i>
+      Incoming Shares (Shared With You)
+    </h2>
+
+    {% if incoming_shares %}
+    <div class="overflow-x-auto">
+      <table class="min-w-full bg-white border border-gray-200 rounded-lg shadow-sm">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="py-3 px-4 text-left">File Name</th>
+            <th class="py-3 px-4 text-left">Shared By</th>
+            <th class="py-3 px-4 text-left">Folder</th>
+            <th class="py-3 px-4 text-left">Shared At</th>
+            <th class="py-3 px-4 text-left">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y">
+          {% for share in incoming_shares %}
+          <tr class="hover:bg-gray-50">
+            <td class="py-3 px-4 font-medium">{{ share.file.file_name }}</td>
+            <td class="py-3 px-4 text-sm">{{ share.shared_by.username }}</td>
+            <td class="py-3 px-4 text-sm text-gray-600">
+              {% if share.file.folder %}{{ share.file.folder.name }}{% else %}—{% endif %}
+            </td>
+            <td class="py-3 px-4 text-sm">{{ share.shared_at|date:"M d, Y" }}</td>
+            <td class="py-3 px-4">
+              <div class="space-x-2">
+                {% if share.can_download and not share.revoked %}
+                <a href="{% url 'download_shared_file' share.id %}"
+                   class="btn btn-blue text-xs">
+                  <i class="fas fa-download mr-1"></i> Download
+                </a>
+                {% else %}
+                <span class="text-gray-400 text-xs">Not available</span>
+                {% endif %}
+
+                <a href="{% url 'remove_received_share' share.id %}"
+                   class="btn btn-red text-xs"
+                   onclick="return confirm('Remove this shared file from your list?')">
+                  <i class="fas fa-trash mr-1"></i> Remove
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="text-gray-500">No files have been shared with you.</p>
+    {% endif %}
+  </section>
+
+  <!-- Outgoing Files (Shared by Me) -->
+  <section>
+    <h2 class="text-2xl font-semibold text-gray-800 mb-6 flex items-center">
+      <i class="fas fa-paper-plane mr-2 text-blue-600"></i>
+      Outgoing Shares (Shared by You)
+    </h2>
+
+    {% if outgoing_groups %}
+    <div class="space-y-6">
+      {% for group in outgoing_groups %}
+      <div class="border border-gray-200 rounded-lg p-5 bg-white shadow-sm">
+        <div class="flex justify-between items-start mb-3">
+          <h3 class="font-semibold text-lg">{{ group.file.file_name }}</h3>
+          <span class="text-sm text-gray-500">
+            {{ group.shared_with|length }} recipient(s)
+          </span>
+        </div>
+
+        <div class="text-sm text-gray-600 mb-4">
+          Shared in folder: 
+          <strong>
+            {% if group.file.folder %}{{ group.file.folder.name }}{% else %}Root{% endif %}
+          </strong>
+        </div>
+
+        <!-- List of recipients -->
+        <ul class="space-y-2 mb-4">
+          {% for user in group.shared_with %}
+          <li class="flex justify-between items-center py-1 border-b border-gray-100">
+            <span class="text-gray-800">{{ user.username }} ({{ user.email }})</span>
+            <a href="{% url 'revoke_share' group.share_ids forloop.counter0 %}"
+               class="text-red-500 hover:underline text-xs"
+               onclick="return confirm('Revoke access for {{ user.username }}?')">
+              🔐 Revoke Access
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+
+        <div class="text-xs text-gray-400">
+          Shared on: {{ group.file.shares.first.shared_at|date:"M d, Y" }}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-gray-500">You haven't shared any files yet.</p>
+    {% endif %}
+  </section>
+
+</div>
+{% endblock %}
