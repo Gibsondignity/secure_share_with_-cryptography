@@ -7,12 +7,34 @@ import os
 def generate_fernet_key():
     return Fernet.generate_key()
 
+
 def encrypt_file(file_obj):
-    key = generate_fernet_key()
-    f = Fernet(key)
-    file_data = file_obj.read()
-    encrypted_data = f.encrypt(file_data)
-    return encrypted_data, key
+    """
+    Encrypts a Django UploadedFile and returns encrypted data + key.
+    Handles both in-memory and temporary files safely.
+    """
+    try:
+        # Generate Fernet key
+        key = Fernet.generate_key()
+        f = Fernet(key)
+
+        # Read file data
+        file_obj.seek(0)  # Ensure we're reading from the beginning
+        file_data = file_obj.read()
+
+        if isinstance(file_data, str):
+            file_data = file_data.encode('utf-8')
+
+        # Encrypt data
+        encrypted_data = f.encrypt(file_data)
+
+        # Return encrypted binary data and key (both bytes)
+        return encrypted_data, key
+
+    except Exception as e:
+        raise Exception(f"Encryption failed: {str(e)}")
+    
+
 
 def decrypt_file(encrypted_data, key):
     f = Fernet(key)

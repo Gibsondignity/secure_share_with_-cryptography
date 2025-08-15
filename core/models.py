@@ -67,17 +67,17 @@ class EncryptedFile(models.Model):
 
 
 class FileShare(models.Model):
-    file = models.ForeignKey(EncryptedFile, on_delete=models.CASCADE, related_name='shares', null=True)
-    shared_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name='files_shared', null=True)
-    shared_to = models.ForeignKey(User, on_delete=models.CASCADE, related_name='files_received', null=True)
+    file = models.ForeignKey(EncryptedFile, on_delete=models.CASCADE, related_name='shares')
+    shared_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name='files_shared')
+    shared_to = models.ForeignKey(User, on_delete=models.CASCADE, related_name='files_received')
     shared_at = models.DateTimeField(auto_now_add=True)
     is_downloaded = models.BooleanField(default=False)
-    encryption_key = models.BinaryField(null=True, blank=True)  # Encrypted Fernet key for recipient
-    can_download = models.BooleanField(default=True)  # Optional: allow revoking download
+    encryption_key = models.BinaryField(null=True, blank=True)
+    can_download = models.BooleanField(default=True)
     revoked = models.BooleanField(default=False)
 
     class Meta:
-        unique_together = ('file', 'shared_to')  # One share per user
+        unique_together = ('file', 'shared_to')  # Prevent duplicate shares
 
     def __str__(self):
         return f"{self.file.file_name} → {self.shared_to.username}"

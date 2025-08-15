@@ -26,30 +26,50 @@ def landing(request):
     return render(request, 'landing.html')
 
 
+# views.py
 def signup_view(request):
     if request.method == 'POST':
         form = CustomUserCreationForm(request.POST)
-        user_password = request.POST.get('password1')  # Get the password from the form
-        if not user_password:
+        password1 = request.POST.get('password1')
+        password2 = request.POST.get('password2')
+
+        if not password1 or not password2:
             messages.error(request, 'Password is required.')
             return render(request, 'account/signup.html', {'form': form})
-        if user_password != request.POST.get('password2'):
+
+        if password1 != password2:
             messages.error(request, 'Passwords do not match.')
             return render(request, 'account/signup.html', {'form': form})
-        # Validate form
+
         if form.is_valid():
-            profile = form.save(commit=False)  # Don't save yet, we need to set profile dataprivate_key, public_key = generate_rsa_keys()
+            # Save the User
+            user = form.save()  # This saves the User
+
+            # Generate RSA keys
             private_key, public_key = generate_rsa_keys()
-            profile.public_key = serialize_public_key(public_key)
-            profile.private_key_encrypted = serialize_private_key(private_key, password=user_password.encode())
+
+            # Serialize keys
+            public_key_pem = serialize_public_key(public_key)
+            encrypted_private_key = serialize_private_key(private_key, password=password1.encode())
+
+            # Get or create the Profile
+            profile, created = Profile.objects.get_or_create(user=user)
+
+            # Save keys to Profile
+            profile.public_key = public_key_pem
+            profile.private_key_encrypted = encrypted_private_key
             profile.save()
+
             messages.success(request, 'Account created successfully. You can now log in.')
             return redirect('login')
         else:
-            messages.error(request, 'Invalid form data. Please correct the errors below.')
+            messages.error(request, 'Please correct the errors below.')
     else:
         form = CustomUserCreationForm()
+
     return render(request, 'account/signup.html', {'form': form})
+
+
 
 
 def custom_password_reset(request):
@@ -162,26 +182,33 @@ def view_folder(request, folder_id):
 
 
 # views.py
-@login_required
 def upload_file(request):
-    folders = Folder.objects.filter(owner=request.user)
+    # Manual login check for AJAX safety
+    if not request.user.is_authenticated:
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({'success': False, 'error': 'Authentication required.'}, status=401)
+        return redirect('login')
 
     if request.method == 'POST':
         files = request.FILES.getlist('file')
         folder_id = request.POST.get('folder')
         folder = None
         if folder_id:
-            folder = get_object_or_404(Folder, id=folder_id, owner=request.user)
+            try:
+                folder = Folder.objects.get(id=folder_id, owner=request.user)
+            except Folder.DoesNotExist:
+                if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                    return JsonResponse({'success': False, 'error': 'Invalid folder.'}, status=400)
+                messages.error(request, 'Invalid folder.')
+                return redirect('upload_file')
 
         uploaded = []
         failed = []
-
+        print(f"Uploading {len(files)} files to folder: {folder.name if folder else 'None'}")
         for uploaded_file in files:
             try:
-                # Encrypt file
                 encrypted_data, fernet_key = encrypt_file(uploaded_file)
 
-                # Save encrypted file
                 enc_file = EncryptedFile(
                     owner=request.user,
                     file_name=uploaded_file.name,
@@ -194,30 +221,40 @@ def upload_file(request):
                     f"{uploaded_file.name}.enc",
                     ContentFile(encrypted_data)
                 )
+                print(f"File {uploaded_file.name} encrypted successfully.")
                 enc_file.save()
                 uploaded.append({
                     'name': uploaded_file.name,
                     'size': uploaded_file.size
                 })
+
             except Exception as e:
+                print(f"Error uploading {uploaded_file.name}: {str(e)}")
                 failed.append(f"{uploaded_file.name}: {str(e)}")
+        print(f"Upload complete. Uploaded: {len(uploaded)}, Failed: {len(failed)}")
+        # Always return JSON for AJAX
+        return JsonResponse({
+            'success': True,
+            'uploaded': uploaded,
+            'failed': failed,
+        })
+        # if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        #     print(f"Uploaded: {len(uploaded)}, Failed: {len(failed)}")
+        #     return JsonResponse({
+        #         'success': True,
+        #         'uploaded': uploaded,
+        #         'failed': failed,
+        #     })
+        
+        # print(f"Regular POST request, redirecting with messages.")
+        # # Regular POST
+        # if uploaded:
+        #     messages.success(request, f'{len(uploaded)} file(s) uploaded and encrypted! 🔒')
+        # for err in failed:
+        #     messages.error(request, err)
+        # return redirect('uploaded_files')
 
-        # 🔁 AJAX Request: Return JSON
-        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-            return JsonResponse({
-                'success': True,
-                'uploaded': uploaded,
-                'failed': failed,
-                'redirect_url': reverse('uploaded_files')  # Optional: redirect after upload
-            })
-
-        # 🔄 Regular POST: Use messages and redirect
-        if uploaded:
-            messages.success(request, f'{len(uploaded)} file(s) uploaded and encrypted! 🔒')
-        for err in failed:
-            messages.error(request, err)
-        return redirect('uploaded_files')
-
+    folders = Folder.objects.filter(owner=request.user)
     return render(request, 'dashboard/upload.html', {'folders': folders})
 
 
@@ -229,6 +266,7 @@ def share_file(request, file_id):
     users = User.objects.exclude(id=request.user.id)
 
     if request.method == 'POST':
+        print(f"Sharing file {file.file_name} with selected users...")
         selected_user_ids = request.POST.getlist('users')
         if not selected_user_ids:
             messages.error(request, "No users selected.")
@@ -236,39 +274,52 @@ def share_file(request, file_id):
 
         shared_count = 0
         for uid in selected_user_ids:
-            user = get_object_or_404(User, id=uid)
-
+            print(f"Processing user ID: {uid}")
             try:
-                # ✅ Get recipient's public key (from profile)
-                if not user.profile.public_key:
-                    messages.warning(request, f"No public key for {user.username}.")
+                user = get_object_or_404(User, id=uid)
+                print(f"Found user: {user.username} (ID: {uid})")
+
+                # Safely access profile
+                print("Before accessing profile for user:", user.username)
+                try:
+                    
+                    profile = user.profile
+                    print("Attempting to load profile for user:", user.profile)
+                    if not profile.public_key:
+                        print(f"User {user.username} has no public key.")
+                        messages.warning(request, f"{user.username} has no public key.")
+                        continue
+                    public_key_pem = profile.public_key
+                    
+                except AttributeError:  # Handles both DoesNotExist and no profile
+                    print(f"Profile not found for user {user.username}.")
+                    messages.warning(request, f"No profile for {user.username}.")
                     continue
 
-                # ✅ Convert BinaryField to PEM bytes
-                public_key_pem = user.profile.public_key
-                public_key = load_public_key(public_key_pem)  # This must return a PublicKey
+                public_key = load_public_key(public_key_pem)
 
-                # ✅ Get fernet_key (stored as bytes)
                 if not file.fernet_key:
                     messages.warning(request, f"Missing encryption key for {file.file_name}.")
                     continue
 
-                # ✅ Encrypt the fernet_key with RSA
-                encrypted_key = rsa_encrypt(file.fernet_key, public_key)  # Returns bytes
-
-                # ✅ Save the share
+                encrypted_key = rsa_encrypt(file.fernet_key, public_key)
+                print("Before creating FileShare, encrypted_key type:", type(encrypted_key))
                 FileShare.objects.create(
                     file=file,
                     shared_by=request.user,
                     shared_to=user,
-                    encryption_key=encrypted_key  # Store encrypted key
+                    encryption_key=encrypted_key
                 )
                 shared_count += 1
+                print(f"✅ Successfully shared {file.file_name} with {user.username} (ID: {uid})")
 
             except Exception as e:
-                print(f"Error sharing with {user.username}: {str(e)}")
-                messages.warning(request, f"Could not share with {user.username}: {str(e)}")
+                print(f"❌ Error sharing with user {uid}: {e}")
+                import traceback
+                print(traceback.format_exc())
+                messages.warning(request, f"Failed to share with {user.username}: {str(e)}")
 
+        print(f"Total users shared with: {shared_count}")
         if shared_count > 0:
             file.status = 'Shared'
             file.save()
@@ -309,17 +360,15 @@ def shared_files_view(request):
         shared_by=request.user
     ).select_related('file', 'shared_to').order_by('-shared_at')
 
-    # Group outgoing by file
+    # Group outgoing by file, but keep user + share.id together
     grouped_outgoing = {}
     for share in outgoing_shares:
         if share.file.id not in grouped_outgoing:
             grouped_outgoing[share.file.id] = {
                 'file': share.file,
-                'shared_with': [],
-                'share_ids': []
+                'shared_with_ids': [],  # List of (user, share_id)
             }
-        grouped_outgoing[share.file.id]['shared_with'].append(share.shared_to)
-        grouped_outgoing[share.file.id]['share_ids'].append(share.id)
+        grouped_outgoing[share.file.id]['shared_with_ids'].append((share.shared_to, share.id))
 
     context = {
         'incoming_shares': incoming_shares,
