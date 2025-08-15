@@ -116,52 +116,51 @@
     progressBar.style.width = '0%';
   
     // Send via fetch
+
+    console.log('CSRF Token:', getCookie('csrftoken'));
+    if (!getCookie('csrftoken')) {
+      console.error('CSRF token missing!');
+    }
+
+
     fetch('', {
       method: 'POST',
       body: formData,
       headers: {
-        'X-CSRFToken': getCookie('csrftoken')
+        'X-CSRFToken': getCsrfToken()
       }
     })
     .then(response => {
+      // Check if response is JSON
+      const contentType = response.headers.get('Content-Type');
+      if (!contentType || !contentType.includes('application/json')) {
+        // Likely got HTML (e.g. login page)
+        throw new Error('Expected JSON, but received: ' + contentType);
+      }
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
       }
-      return response.json();  // ← Only call .json() if you expect JSON
+      return response.json();
     })
     .then(data => {
-      console.log('Upload success:', data);
-  
-      // Update progress bar to 100%
+      // Success: handle JSON
+      console.log('Success:', data);
+    
       progressBar.style.width = '100%';
-  
-      // Add each uploaded file to the list
+    
       data.uploaded.forEach(file => {
-        addFileToList(file.name, file.size, folderId);
+        addFileToList(file.name, file.size, folderSelect.value);
       });
-  
-      // Show errors
-      if (data.failed.length > 0) {
-        data.failed.forEach(err => {
-          alert('Failed: ' + err);
-        });
+    
+      if (data.failed && data.failed.length > 0) {
+        data.failed.forEach(err => alert('Failed: ' + err));
       }
-  
-      // Optional: Redirect after all uploads
-      setTimeout(() => {
-        progressContainer.classList.add('hidden');
-        progressBar.style.width = '0%';
-        if (data.redirect_url) {
-          window.location.href = data.redirect_url;
-        }
-      }, 800);
-  
+    
+      currentFileName.textContent = 'Upload complete!';
     })
     .catch(err => {
-      console.error('Upload failed:', err);
+      console.error('Upload error:', err);
       progressContainer.classList.add('hidden');
-  
-      // Show user-friendly error
       alert('Upload failed. Please try again.');
     });
   }
@@ -182,6 +181,12 @@
       }
     }
     return cookieValue;
+  }
+  
+  // Better: Use the hidden input value
+  function getCsrfToken() {
+    const csrfInput = document.querySelector('[name=csrfmiddlewaretoken]');
+    return csrfInput ? csrfInput.value : getCookie('csrftoken');
   }
   
 
