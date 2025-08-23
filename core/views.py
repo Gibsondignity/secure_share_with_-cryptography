@@ -26,24 +26,64 @@ def landing(request):
     return render(request, 'landing.html')
 
 
-# views.py
+# # views.py
+# def signup_view(request):
+#     if request.method == 'POST':
+#         form = CustomUserCreationForm(request.POST)
+#         password1 = request.POST.get('password1')
+#         password2 = request.POST.get('password2')
+
+#         if not password1 or not password2:
+#             messages.error(request, 'Password is required.')
+#             return render(request, 'account/signup.html', {'form': form})
+
+#         if password1 != password2:
+#             messages.error(request, 'Passwords do not match.')
+#             return render(request, 'account/signup.html', {'form': form})
+
+#         if form.is_valid():
+#             # Save the User
+#             user = form.save()  # This saves the User
+
+#             # Generate RSA keys
+#             private_key, public_key = generate_rsa_keys()
+
+#             # Serialize keys
+#             public_key_pem = serialize_public_key(public_key)
+#             encrypted_private_key = serialize_private_key(private_key, password=password1.encode())
+
+#             # Get or create the Profile
+#             profile, created = Profile.objects.get_or_create(user=user)
+
+#             # Save keys to Profile
+#             profile.public_key = public_key_pem
+#             profile.private_key_encrypted = encrypted_private_key
+#             profile.save()
+
+#             # Set the user's password securely
+#             login(request, user)
+#             messages.success(request, 'Account created successfully. You can now log in.')
+            
+#             return redirect('login')
+#         else:
+#             messages.error(request, 'Please correct the errors below.')
+#     else:
+#         form = CustomUserCreationForm()
+
+#     return render(request, 'account/signup.html', {'form': form})
+
+
+
+
+
 def signup_view(request):
     if request.method == 'POST':
         form = CustomUserCreationForm(request.POST)
-        password1 = request.POST.get('password1')
-        password2 = request.POST.get('password2')
-
-        if not password1 or not password2:
-            messages.error(request, 'Password is required.')
-            return render(request, 'account/signup.html', {'form': form})
-
-        if password1 != password2:
-            messages.error(request, 'Passwords do not match.')
-            return render(request, 'account/signup.html', {'form': form})
-
+        
         if form.is_valid():
-            # Save the User
-            user = form.save()  # This saves the User
+            user = form.save()  # Saves user (including username, email)
+
+            password1 = form.cleaned_data.get('password1')
 
             # Generate RSA keys
             private_key, public_key = generate_rsa_keys()
@@ -52,15 +92,14 @@ def signup_view(request):
             public_key_pem = serialize_public_key(public_key)
             encrypted_private_key = serialize_private_key(private_key, password=password1.encode())
 
-            # Get or create the Profile
+            # Get or create Profile
             profile, created = Profile.objects.get_or_create(user=user)
-
-            # Save keys to Profile
             profile.public_key = public_key_pem
             profile.private_key_encrypted = encrypted_private_key
             profile.save()
 
-            messages.success(request, 'Account created successfully. You can now log in.')
+            login(request, user)
+            messages.success(request, 'Account created successfully.')
             return redirect('login')
         else:
             messages.error(request, 'Please correct the errors below.')
@@ -68,7 +107,6 @@ def signup_view(request):
         form = CustomUserCreationForm()
 
     return render(request, 'account/signup.html', {'form': form})
-
 
 
 
