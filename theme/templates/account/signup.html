@@ -43,17 +43,14 @@
         </div>
     
         <!-- Phone -->
-        <div>
-            <label class="block mb-1 text-gray-700 font-medium" for="id_phone">Phone Number</label>
-            <input type="text" name="phone" id="id_phone"
-                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
-                required>
-            {% if form.phone.errors %}
-                <p class="text-red-500 text-sm mt-1">
-                    {{ form.phone.errors.0 }}
-                </p>
-            {% endif %}
-        </div>
+        <input type="text" 
+            name="phone" 
+            id="id_phone"
+            value="{{ form.phone.value|default:'' }}"
+            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+            placeholder="+1234567890"
+            required
+        >
     
         <!-- Password -->
         <div>
@@ -127,4 +124,20 @@
         <a href="{% url 'password_reset' %}" class="text-blue-600 hover:underline">Reset Password</a>
     </div>
 </div>
+
+
+<script>
+    document.querySelector('form').onsubmit = function(e) {
+        const phoneInput = document.getElementById('id_phone');
+        const phone = phoneInput.value.replace(/[\s\-\(\)]/g, ''); // Normalize
+    
+        const phonePattern = /^\+\d{10,15}$/;
+    
+        if (!phonePattern.test(phone)) {
+            alert("Please enter a valid phone number in international format (e.g., +14155552671).");
+            e.preventDefault();
+            return false;
+        }
+    };
+    </script>
 {% endblock %}
